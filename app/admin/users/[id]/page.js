@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { fieldClass } from "@/components/formStyles";
 import { requireRole } from "@/lib/auth";
 import { isUuid } from "@/lib/eventRules";
-import { ADMIN_ROLES, ROLES, roleLabel } from "@/lib/roles";
+import { ADMIN_ROLES, EVENT_MANAGER_ROLES, ROLES, roleLabel } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata = {
@@ -16,7 +16,8 @@ export const metadata = {
 };
 
 async function EditUser({ params, searchParams }) {
-  const { user } = await requireRole(ADMIN_ROLES);
+  const { user, profile: viewer } = await requireRole(EVENT_MANAGER_ROLES);
+  const isAdmin = ADMIN_ROLES.includes(viewer.role);
   const { id } = await params;
 
   if (!isUuid(id)) {
@@ -91,7 +92,7 @@ async function EditUser({ params, searchParams }) {
             </div>
             <div>
               <label htmlFor="phone" className="text-sm font-medium">
-                Phone number <span className="font-normal text-muted">(optional)</span>
+                Phone number
               </label>
               <input
                 id="phone"
@@ -102,28 +103,37 @@ async function EditUser({ params, searchParams }) {
                 className={fieldClass}
               />
             </div>
-            <div>
-              <label htmlFor="role" className="text-sm font-medium">
-                Role
-              </label>
-              <select id="role" name="role" defaultValue={profile.role} className={fieldClass}>
-                {ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {roleLabel(role)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="isActive" defaultChecked={profile.is_active} />
-              Active (can log in)
-            </label>
+            {isAdmin ? (
+              <>
+                <div>
+                  <label htmlFor="role" className="text-sm font-medium">
+                    Role
+                  </label>
+                  <select id="role" name="role" defaultValue={profile.role} className={fieldClass}>
+                    {ROLES.map((role) => (
+                      <option key={role} value={role}>
+                        {roleLabel(role)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="isActive" defaultChecked={profile.is_active} />
+                  Active (can log in)
+                </label>
+              </>
+            ) : (
+              <p className="rounded-lg border border-line bg-background px-3 py-2 text-sm text-muted">
+                Role: <span className="font-medium text-foreground">{roleLabel(profile.role)}</span> ·{" "}
+                {profile.is_active ? "Active" : "Inactive"}. Only an administrator can change these.
+              </p>
+            )}
             <SubmitButton pendingLabel="Saving…">Save changes</SubmitButton>
           </form>
         )}
       </section>
 
-      {!isSelf ? (
+      {!isSelf && isAdmin ? (
         <section className="rounded-2xl border border-red-200 bg-card p-6">
           <h2 className="text-lg font-semibold text-red-800">Danger zone</h2>
           <p className="mt-2 text-sm text-muted">

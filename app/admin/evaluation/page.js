@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
@@ -56,6 +57,15 @@ async function Evaluation() {
                 <h2 className="text-lg font-semibold">{row.title}</h2>
                 <span className="text-sm text-muted">{formatPeso(row.revenue)}</span>
               </div>
+
+              {row.id ? (
+                <Link
+                  href={`/admin/evaluation/${row.id}`}
+                  className="mt-3 inline-flex items-center gap-1 rounded-lg border border-line bg-background px-3 py-1.5 text-sm font-medium text-brand hover:bg-card"
+                >
+                  View customer feedback →
+                </Link>
+              ) : null}
 
               <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>

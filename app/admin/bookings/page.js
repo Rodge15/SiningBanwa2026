@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { BookingsTable } from "@/components/BookingsTable";
 import { bookingReference } from "@/lib/bookingReference";
 import { requireRole } from "@/lib/auth";
 import { formatManilaDateTime } from "@/lib/eventRules";
 import { listConfirmedReservations } from "@/lib/paymentQueries";
 import { EVENT_MANAGER_ROLES } from "@/lib/roles";
-import { formatPeso } from "@/lib/seatRules";
 
 export const metadata = {
   title: "Approved bookings | Sining Banwa",
@@ -18,8 +18,20 @@ function ticketCount(row) {
 async function BookingsList() {
   await requireRole(EVENT_MANAGER_ROLES);
   const { data, error } = await listConfirmedReservations();
-  const rows = data || [];
-  const admitted = rows.filter((row) => row.admitted_at).length;
+  const raw = data || [];
+  const admitted = raw.filter((row) => row.admitted_at).length;
+
+  // Build a plain, serializable list for the client-side filter table.
+  const rows = raw.map((row) => ({
+    id: row.id,
+    reference: bookingReference(row.id),
+    event_title: row.event_title || "Event",
+    customer_name: row.customer_name || row.profiles?.full_name || row.profiles?.email || "Customer",
+    tickets: ticketCount(row),
+    amount: Number(row.total_amount || 0),
+    created_at: formatManilaDateTime(row.created_at),
+    admitted: Boolean(row.admitted_at),
+  }));
 
   return (
     <div className="space-y-6">
@@ -52,59 +64,7 @@ async function BookingsList() {
         </p>
       ) : null}
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-card">
-        <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-line bg-background/40 text-xs uppercase tracking-wide text-muted">
-              <th className="px-4 py-3 font-medium">Reference</th>
-              <th className="px-4 py-3 font-medium">Event</th>
-              <th className="px-4 py-3 font-medium">Customer</th>
-              <th className="px-4 py-3 font-medium">Tickets</th>
-              <th className="px-4 py-3 font-medium">Amount</th>
-              <th className="px-4 py-3 font-medium">Approved</th>
-              <th className="px-4 py-3 font-medium">Admission</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">
-                  No approved bookings yet.
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const name = row.customer_name || row.profiles?.full_name || row.profiles?.email || "Customer";
-                return (
-                  <tr key={row.id} className="border-b border-line last:border-0">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono font-medium">
-                      {bookingReference(row.id)}
-                    </td>
-                    <td className="px-4 py-3">{row.event_title}</td>
-                    <td className="px-4 py-3">{name}</td>
-                    <td className="px-4 py-3">{ticketCount(row)}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{formatPeso(row.total_amount)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-muted">
-                      {formatManilaDateTime(row.created_at)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.admitted_at ? (
-                        <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                          Admitted
-                        </span>
-                      ) : (
-                        <span className="inline-flex rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-600">
-                          Not yet
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+      <BookingsTable rows={rows} />
     </div>
   );
 }

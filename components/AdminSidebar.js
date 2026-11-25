@@ -6,19 +6,36 @@ import { useState } from "react";
 import { signOut } from "@/app/actions/auth";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SYSTEM_NAME } from "@/lib/branding";
 
-const LINKS = [
+// Full navigation for administrators.
+const ADMIN_LINKS = [
   { href: "/account", label: "Dashboard" },
   { href: "/admin/sales", label: "Sales" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/evaluation", label: "Evaluation" },
+  { href: "/admin/feedback", label: "Feedback Review", prefix: true },
   { href: "/admin/payments", label: "Payments", badge: true },
   { href: "/admin/bookings", label: "Bookings" },
   { href: "/admin/scan", label: "Scan" },
-  { href: "/admin/users", label: "Users" },
+  { href: "/admin/users", label: "Users", prefix: true },
   { href: "/events/manage", label: "Manage events", prefix: true },
   { href: "/account/profile", label: "Settings" },
 ];
+
+// Staff see only these sections.
+const STAFF_LINKS = [
+  { href: "/account", label: "Dashboard" },
+  { href: "/admin/bookings", label: "Bookings" },
+  { href: "/admin/users", label: "Users", prefix: true },
+  { href: "/events/manage", label: "Manage events", prefix: true },
+  { href: "/admin/feedback", label: "Feedback Review", prefix: true },
+  { href: "/account/profile", label: "Settings" },
+];
+
+function linksFor(role) {
+  return role === "administrator" ? ADMIN_LINKS : STAFF_LINKS;
+}
 
 function isActive(pathname, link) {
   if (link.prefix) {
@@ -27,12 +44,12 @@ function isActive(pathname, link) {
   return pathname === link.href;
 }
 
-function NavLinks({ pendingPayments, onNavigate }) {
+function NavLinks({ links, pendingPayments, onNavigate }) {
   const pathname = usePathname();
 
   return (
     <nav className="flex flex-col gap-1">
-      {LINKS.map((link) => {
+      {links.map((link) => {
         const active = isActive(pathname, link);
         return (
           <Link
@@ -60,6 +77,15 @@ function NavLinks({ pendingPayments, onNavigate }) {
   );
 }
 
+function Wordmark({ size = 44 }) {
+  return (
+    <Link href="/account" className="flex items-center gap-2 px-2">
+      <Logo size={size} />
+      <span className="text-xs font-semibold leading-snug text-brand">{SYSTEM_NAME}</span>
+    </Link>
+  );
+}
+
 function SignOut() {
   return (
     <form action={signOut}>
@@ -73,18 +99,17 @@ function SignOut() {
   );
 }
 
-export function AdminSidebar({ pendingPayments = 0 }) {
+export function AdminSidebar({ role = "staff", pendingPayments = 0 }) {
   const [open, setOpen] = useState(false);
+  const links = linksFor(role);
 
   return (
     <>
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-card px-3 py-4 md:flex">
-        <Link href="/account" className="px-2">
-          <Logo subtitle="Admin" />
-        </Link>
+        <Wordmark />
         <div className="mt-6 flex-1 overflow-y-auto">
-          <NavLinks pendingPayments={pendingPayments} />
+          <NavLinks links={links} pendingPayments={pendingPayments} />
         </div>
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-4">
           <ThemeToggle />
@@ -96,9 +121,10 @@ export function AdminSidebar({ pendingPayments = 0 }) {
 
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur md:hidden">
-        <div className="flex items-center justify-between px-4 py-3">
-          <Link href="/account">
-            <Logo size={32} subtitle="Admin" />
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
+          <Link href="/account" className="flex min-w-0 items-center gap-2">
+            <Logo size={36} />
+            <span className="truncate text-xs font-semibold text-brand">{SYSTEM_NAME}</span>
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -107,7 +133,7 @@ export function AdminSidebar({ pendingPayments = 0 }) {
               onClick={() => setOpen((value) => !value)}
               aria-label="Toggle menu"
               aria-expanded={open}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-lg hover:border-brand"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-lg hover:border-brand"
             >
               <span aria-hidden="true">{open ? "✕" : "☰"}</span>
             </button>
@@ -115,7 +141,7 @@ export function AdminSidebar({ pendingPayments = 0 }) {
         </div>
         {open ? (
           <div className="border-t border-line px-3 py-3">
-            <NavLinks pendingPayments={pendingPayments} onNavigate={() => setOpen(false)} />
+            <NavLinks links={links} pendingPayments={pendingPayments} onNavigate={() => setOpen(false)} />
             <div className="mt-3">
               <SignOut />
             </div>

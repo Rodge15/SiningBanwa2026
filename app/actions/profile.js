@@ -28,6 +28,10 @@ export async function updateProfile(formData) {
     go(phone.message, "error");
   }
 
+  if (!phone.value) {
+    go("Enter your phone number. It is required.", "error");
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("profiles")

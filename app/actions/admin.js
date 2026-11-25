@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { ADMIN_ROLES, isRole, validateFullName, validatePhone } from "@/lib/roles";
+import { ADMIN_ROLES, EVENT_MANAGER_ROLES, isRole, validateFullName, validatePhone } from "@/lib/roles";
 import { isUuid } from "@/lib/eventRules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -43,9 +43,11 @@ export async function setProfileAccess(formData) {
   go("Account updated.", "message");
 }
 
-// Full edit of another user's details: name, phone, email, role, and status.
+// Edit another user's details. Administrators can also change role and status;
+// staff can edit name, email, and phone only (no role/status, no delete).
 export async function adminUpdateUser(formData) {
-  const { user } = await requireRole(ADMIN_ROLES);
+  const { user, profile } = await requireRole(EVENT_MANAGER_ROLES);
+  const isAdmin = ADMIN_ROLES.includes(profile?.role);
   const targetId = String(formData.get("id") || "");
 
   if (!isUuid(targetId)) {
@@ -74,7 +76,7 @@ export async function adminUpdateUser(formData) {
   if (!isValidEmail(email)) {
     back("Enter a valid email address.", "error");
   }
-  if (!isRole(role)) {
+  if (isAdmin && !isRole(role)) {
     back("Choose a valid role.", "error");
   }
 
@@ -104,16 +106,19 @@ export async function adminUpdateUser(formData) {
     back("The profile could not be saved.", "error");
   }
 
-  // Role and status go through the RPC that enforces the admin rules.
-  const supabase = await createClient();
-  const { error: accessError } = await supabase.rpc("set_profile_access", {
-    target_id: targetId,
-    new_role: role,
-    new_active: isActive,
-  });
+  // Only administrators change role and status (through the RPC that enforces
+  // the admin rules). Staff edits stop at name, email, and phone.
+  if (isAdmin) {
+    const supabase = await createClient();
+    const { error: accessError } = await supabase.rpc("set_profile_access", {
+      target_id: targetId,
+      new_role: role,
+      new_active: isActive,
+    });
 
-  if (accessError) {
-    back(accessError.message || "The role or status could not be updated.", "error");
+    if (accessError) {
+      back(accessError.message || "The role or status could not be updated.", "error");
+    }
   }
 
   go("Account updated.", "message");

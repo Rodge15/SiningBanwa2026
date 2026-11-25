@@ -5,6 +5,7 @@ import { AuthCard } from "@/components/AuthCard";
 import { QueryMessage } from "@/components/QueryMessage";
 import { buttonClass, fieldClass } from "@/components/formStyles";
 import { SubmitButton } from "@/components/SubmitButton";
+import { PasswordField } from "@/components/PasswordField";
 
 export const metadata = {
   title: "Log in | Sining Banwa",
@@ -29,14 +30,7 @@ async function LoginForm({ searchParams }) {
           <label htmlFor="password" className="text-sm font-medium">
             Password
           </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            className={fieldClass}
-          />
+          <PasswordField id="password" name="password" autoComplete="current-password" minLength={1} />
         </div>
        <SubmitButton className="w-full">
   Log in

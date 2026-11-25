@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
+import { listEventsForReports } from "@/lib/compensationQueries";
 import { getReportsOverview } from "@/lib/reportQueries";
 import { reservationStatusLabel } from "@/lib/reservationRules";
 import { ADMIN_ROLES } from "@/lib/roles";
@@ -36,7 +38,7 @@ async function Reports() {
   await requireRole(ADMIN_ROLES);
   await connection();
 
-  const report = await getReportsOverview();
+  const [report, events] = await Promise.all([getReportsOverview(), listEventsForReports()]);
   const confirmed = report.statusCounts.confirmed || 0;
 
   return (
@@ -100,16 +102,27 @@ async function Reports() {
         </section>
       </div>
 
-      <section className="rounded-2xl border border-line bg-card p-6">
-        <h2 className="mb-3 text-lg font-semibold">Top events by confirmed bookings</h2>
-        {report.topEvents.length === 0 ? (
-          <p className="text-sm text-muted">No confirmed bookings yet.</p>
+            <section className="rounded-2xl border border-line bg-card p-6">
+        <h2 className="mb-1 text-lg font-semibold">Production compensation</h2>
+        <p className="mb-3 text-sm text-muted">
+          Open an event to record its production costs, totals, and download the data as Excel.
+        </p>
+        {events.length === 0 ? (
+          <p className="text-sm text-muted">No events yet.</p>
         ) : (
-          <ul className="space-y-2 text-sm">
-            {report.topEvents.map((event) => (
-              <li key={event.title} className="flex items-center justify-between border-b border-line pb-2 last:border-0">
-                <span>{event.title}</span>
-                <span className="font-semibold">{event.count}</span>
+          <ul className="divide-y divide-line">
+            {events.map((event) => (
+              <li key={event.id} className="flex items-center justify-between gap-3 py-2.5">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{event.title}</span>
+                  <span className="text-xs capitalize text-muted">{event.status}</span>
+                </span>
+                <Link
+                  href={`/admin/reports/${event.id}`}
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark"
+                >
+                  View
+                </Link>
               </li>
             ))}
           </ul>

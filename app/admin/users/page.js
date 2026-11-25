@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { setProfileAccess } from "@/app/actions/admin";
 import { QueryMessage } from "@/components/QueryMessage";
+import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, fieldClass } from "@/components/formStyles";
 import { requireRole } from "@/lib/auth";
-import { ADMIN_ROLES, ROLES, roleLabel } from "@/lib/roles";
+import { ADMIN_ROLES, EVENT_MANAGER_ROLES, ROLES, roleLabel } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
-import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = {
   title: "Users | Sining Banwa",
@@ -83,7 +83,8 @@ function StatusBadge({ active }) {
 }
 
 async function UserList({ searchParams }) {
-  const { user } = await requireRole(ADMIN_ROLES);
+  const { user, profile } = await requireRole(EVENT_MANAGER_ROLES);
+  const isAdmin = ADMIN_ROLES.includes(profile.role);
   const query = await searchParams;
 
   const q = firstString(query.q).trim();
@@ -130,16 +131,21 @@ async function UserList({ searchParams }) {
     <section className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-sm font-medium uppercase tracking-wide text-brand">Administrator</p>
+          <p className="text-sm font-medium uppercase tracking-wide text-brand">
+            {isAdmin ? "Administrator" : "Staff"}
+          </p>
           <h1 className="mt-1 text-3xl font-semibold">Users</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
-            Change a role or switch an account off. Inactive accounts cannot log in. You cannot change
-            your own account here.
+            {isAdmin
+              ? "Change a role or switch an account off. Inactive accounts cannot log in. You cannot change your own account here."
+              : "View accounts and edit a person's details. Only administrators can change roles, switch accounts off, or delete them."}
           </p>
         </div>
-        <Link href="/admin/customers/export" className={buttonClass}>
-          Download customer contacts
-        </Link>
+        {isAdmin ? (
+          <Link href="/admin/customers/export" className={buttonClass}>
+            Download customer contacts
+          </Link>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -194,9 +200,7 @@ async function UserList({ searchParams }) {
           </select>
         </label>
         <div className="flex gap-2">
-          <button type="submit" className={buttonClass}>
-            Apply
-          </button>
+          <SubmitButton pendingLabel="Filtering…">Apply</SubmitButton>
           {hasFilters ? (
             <Link
               href="/admin/users"
@@ -254,9 +258,7 @@ async function UserList({ searchParams }) {
                         <div className="text-xs text-muted">{profile.email}</div>
                       </td>
                       <td className="px-4 py-3">
-                        {isSelf ? (
-                          <RoleBadge role={profile.role} />
-                        ) : (
+                        {isAdmin && !isSelf ? (
                           <select
                             name="role"
                             form={formId}
@@ -270,12 +272,12 @@ async function UserList({ searchParams }) {
                               </option>
                             ))}
                           </select>
+                        ) : (
+                          <RoleBadge role={profile.role} />
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        {isSelf ? (
-                          <StatusBadge active={profile.is_active} />
-                        ) : (
+                        {isAdmin && !isSelf ? (
                           <label className="inline-flex items-center gap-2 text-sm">
                             <input
                               type="checkbox"
@@ -285,23 +287,27 @@ async function UserList({ searchParams }) {
                             />
                             Active
                           </label>
+                        ) : (
+                          <StatusBadge active={profile.is_active} />
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-muted">
                         {formatJoined(profile.created_at)}
                       </td>
-                                            <td className="px-4 py-3">
+                      <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
                           {isSelf ? (
                             <span className="text-xs text-muted">—</span>
                           ) : (
                             <>
-                              <form id={formId} action={setProfileAccess}>
-                                <input type="hidden" name="id" value={profile.id} />
-                                <SubmitButton base="inline-flex items-center justify-center rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark">
-                                  Save
-                                </SubmitButton>
-                              </form>
+                              {isAdmin ? (
+                                <form id={formId} action={setProfileAccess}>
+                                  <input type="hidden" name="id" value={profile.id} />
+                                  <SubmitButton base="inline-flex items-center justify-center rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark">
+                                    Save
+                                  </SubmitButton>
+                                </form>
+                              ) : null}
                               <Link
                                 href={`/admin/users/${profile.id}`}
                                 className="inline-flex items-center justify-center rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:border-brand"

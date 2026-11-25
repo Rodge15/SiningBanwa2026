@@ -2,19 +2,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { cancelReservation } from "@/app/actions/reservations";
+import { BookingReference } from "@/components/BookingReference";
+import { FeedbackForm } from "@/components/FeedbackForm";
 import { HoldCountdown } from "@/components/HoldCountdown";
 import { PaymentProofForm } from "@/components/PaymentProofForm";
 import { QueryMessage } from "@/components/QueryMessage";
-import { buttonClass } from "@/components/formStyles";
+import { ReservationStatusBadge } from "@/components/ReservationStatusBadge";
+import { SubmitButton } from "@/components/SubmitButton";
 import { requireRole } from "@/lib/auth";
 import { formatManilaDateTime, isUuid } from "@/lib/eventRules";
 import { formatPeso } from "@/lib/seatRules";
 import { getPaymentSettings, listReservationPayments } from "@/lib/paymentQueries";
 import { paymentMethodLabel } from "@/lib/paymentRules";
+import { getMyFeedback } from "@/lib/feedbackQueries";
 import { getMyReservation, isMissingReservationSetup, reservationSetupMessage } from "@/lib/reservations";
-import { reservationSourceLabel, reservationStatusLabel, totalsMatch } from "@/lib/reservationRules";
+import { reservationSourceLabel, totalsMatch } from "@/lib/reservationRules";
 import { ROLES } from "@/lib/roles";
-import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = {
   title: "Reservation | Sining Banwa",
@@ -48,15 +51,19 @@ async function ReservationDetails({ params, searchParams }) {
   const canPay = data.source === "online" && (data.status === "awaiting_payment" || data.status === "rejected");
   const canCancel = data.source === "online" && (data.status === "awaiting_payment" || data.status === "rejected") && latest?.status !== "pending";
   const pricesMatch = data.ticketQuantity > 0 || totalsMatch(data.totalAmount, data.items);
+  const existingFeedback = data.status === "confirmed" ? await getMyFeedback(data.id) : null;
 
   return (
+    <>
     <article className="space-y-4 rounded-2xl border border-line bg-card p-6 shadow-sm">
       <div>
         <p className="text-sm font-medium uppercase tracking-wide text-brand">Reservation</p>
-        <h1 className="mt-1 text-3xl font-semibold">{data.eventTitle}</h1>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-semibold">{data.eventTitle}</h1>
+          <ReservationStatusBadge status={data.status} />
+        </div>
         <p className="mt-2 text-sm text-muted">
-          {reservationStatusLabel(data.status)} · {reservationSourceLabel(data.source)} ·{" "}
-          {formatManilaDateTime(data.createdAt)}
+          {reservationSourceLabel(data.source)} · {formatManilaDateTime(data.createdAt)}
           {data.showingStartsAt ? ` · Showing ${formatManilaDateTime(data.showingStartsAt)}` : ""}
         </p>
       </div>
@@ -79,11 +86,19 @@ async function ReservationDetails({ params, searchParams }) {
       ) : (
         <p className="text-sm text-red-900">The stored total does not match the seat prices on this reservation.</p>
       )}
+      {data.status === "payment_verification" || data.status === "confirmed" ? (
+        <BookingReference reservationId={data.id} />
+      ) : null}
       {data.status === "confirmed" && latest?.status === "verified" ? (
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">Payment confirmed.</p>
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+          Verified. A staff member confirmed your payment, and your seats are booked.
+        </p>
       ) : null}
       {data.status === "payment_verification" ? (
-        <p className="text-sm text-muted">Payment submitted. Your seats stay held while staff review the screenshot.</p>
+        <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
+          Confirmation in progress. Your payment was submitted and your seats stay held while a staff member verifies it.
+          This page updates once it is confirmed.
+        </p>
       ) : null}
       {data.status === "rejected" ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
@@ -122,6 +137,10 @@ async function ReservationDetails({ params, searchParams }) {
         </Link>
       </p>
     </article>
+    {data.status === "confirmed" ? (
+      <FeedbackForm reservationId={data.id} existing={existingFeedback} />
+    ) : null}
+    </>
   );
 }
 

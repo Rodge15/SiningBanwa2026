@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { DonutChart } from "@/components/DonutChart";
 import { requireRole } from "@/lib/auth";
-import { getSalesReport } from "@/lib/reportQueries";
+import { getSalesReport, getSalesMonths } from "@/lib/reportQueries";
 import { ADMIN_ROLES } from "@/lib/roles";
 import { formatPeso } from "@/lib/seatRules";
 
@@ -22,21 +22,59 @@ function StatCard({ label, value }) {
   );
 }
 
-async function SalesReport() {
+// "2026-11" -> "November 2026"
+function monthLabel(value) {
+  const [year, mon] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, mon - 1, 1));
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+async function SalesReport({ month }) {
   await requireRole(ADMIN_ROLES);
   await connection();
 
-  const report = await getSalesReport();
+  const [report, months] = await Promise.all([getSalesReport(month), getSalesMonths()]);
   const chartData = report.events
     .slice(0, 8)
     .map((event, index) => ({ label: event.title, value: event.revenue, color: COLORS[index % COLORS.length] }));
 
+  const activeLabel = month ? monthLabel(month) : "All time";
+
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-sm font-medium uppercase tracking-wide text-brand">Admin</p>
-        <h1 className="mt-1 text-3xl font-semibold">Sales</h1>
-        <p className="mt-2 text-sm text-muted">Revenue from confirmed (paid and verified) bookings.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium uppercase tracking-wide text-brand">Admin</p>
+          <h1 className="mt-1 text-3xl font-semibold">Sales</h1>
+          <p className="mt-2 text-sm text-muted">
+            Revenue from confirmed (paid and verified) bookings. Records stay here even after an event is deleted.
+          </p>
+        </div>
+
+        <form method="GET" className="flex items-center gap-2">
+          <label htmlFor="month" className="text-xs uppercase tracking-wide text-muted">
+            Month
+          </label>
+          <select
+            id="month"
+            name="month"
+            defaultValue={month || ""}
+            className="rounded-lg border border-line bg-card px-3 py-2 text-sm"
+          >
+            <option value="">All time</option>
+            {months.map((value) => (
+              <option key={value} value={value}>
+                {monthLabel(value)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            className="rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium hover:bg-background/40"
+          >
+            Apply
+          </button>
+        </form>
       </div>
 
       {report.error ? (
@@ -46,7 +84,7 @@ async function SalesReport() {
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard label="Total revenue" value={formatPeso(report.totalRevenue)} />
+        <StatCard label={`Total revenue (${activeLabel})`} value={formatPeso(report.totalRevenue)} />
         <StatCard label="Bookings" value={report.totalBookings} />
         <StatCard label="Tickets sold" value={report.totalTickets} />
       </div>
@@ -72,7 +110,7 @@ async function SalesReport() {
             {report.events.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-4 py-10 text-center text-sm text-muted">
-                  No confirmed sales yet.
+                  No confirmed sales for {activeLabel.toLowerCase()}.
                 </td>
               </tr>
             ) : (
@@ -92,10 +130,13 @@ async function SalesReport() {
   );
 }
 
-export default function SalesPage() {
+export default async function SalesPage({ searchParams }) {
+  const params = await searchParams;
+  const month = typeof params?.month === "string" ? params.month : "";
+
   return (
     <Suspense fallback={<p className="text-sm text-muted">Loading sales...</p>}>
-      <SalesReport />
+      <SalesReport month={month} />
     </Suspense>
   );
 }

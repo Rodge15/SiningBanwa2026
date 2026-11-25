@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { changeEmail, changePassword, updateProfile } from "@/app/actions/profile";
 import { QueryMessage } from "@/components/QueryMessage";
-import { buttonClass, fieldClass } from "@/components/formStyles";
+import { SubmitButton } from "@/components/SubmitButton";
+import { fieldClass } from "@/components/formStyles";
 import { requireRole } from "@/lib/auth";
 import { ROLES, roleLabel } from "@/lib/roles";
 
@@ -46,7 +47,7 @@ async function ProfileForm({ searchParams }) {
           </div>
           <div>
             <label htmlFor="phone" className="text-sm font-medium">
-              Phone number <span className="font-normal text-muted">(optional)</span>
+              Phone number
             </label>
             <input
               id="phone"
@@ -56,12 +57,11 @@ async function ProfileForm({ searchParams }) {
               placeholder="09XX XXX XXXX"
               defaultValue={profile.phone || ""}
               maxLength={30}
+              required
               className={fieldClass}
             />
           </div>
-          <button type="submit" className={buttonClass}>
-            Save profile
-          </button>
+          <SubmitButton pendingLabel="Saving…">Save profile</SubmitButton>
         </form>
       </section>
 
@@ -100,9 +100,7 @@ async function ProfileForm({ searchParams }) {
               className={fieldClass}
             />
           </div>
-          <button type="submit" className={buttonClass}>
-            Update email
-          </button>
+          <SubmitButton pendingLabel="Saving…">Update email</SubmitButton>
         </form>
       </section>
       <section className="rounded-2xl border border-line bg-card p-6 shadow-sm">
@@ -152,9 +150,7 @@ async function ProfileForm({ searchParams }) {
               className={fieldClass}
             />
           </div>
-          <button type="submit" className={buttonClass}>
-            Change password
-          </button>
+          <SubmitButton pendingLabel="Saving…">Change password</SubmitButton>
         </form>
       </section>
     </div>

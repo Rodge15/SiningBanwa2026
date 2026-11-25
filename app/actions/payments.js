@@ -309,6 +309,61 @@ async function notifyPaymentVerified(paymentId) {
   }
 }
 
+// Writes a permanent sales record when a booking is confirmed, so the sale
+// survives even if the event is later deleted. Best-effort and idempotent.
+async function recordSale(paymentId) {
+  try {
+    const admin = createAdminClient();
+
+    const { data: payment } = await admin
+      .from("payments")
+      .select("reservation_id")
+      .eq("id", paymentId)
+      .maybeSingle();
+
+    if (!payment?.reservation_id) {
+      return;
+    }
+
+    const { data: reservation } = await admin
+      .from("reservations")
+      .select("id, event_id, event_title, customer_id, total_amount, ticket_quantity, reservation_items(released_at)")
+      .eq("id", payment.reservation_id)
+      .maybeSingle();
+
+    if (!reservation) {
+      return;
+    }
+
+    let customerName = "Customer";
+    if (reservation.customer_id) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("full_name, email")
+        .eq("id", reservation.customer_id)
+        .maybeSingle();
+      customerName = profile?.full_name?.trim() || profile?.email || "Customer";
+    }
+
+    const seated = (reservation.reservation_items || []).filter((item) => !item.released_at).length;
+    const tickets = (reservation.ticket_quantity || 0) + seated || 1;
+
+    await admin.from("sales_records").upsert(
+      {
+        reservation_id: reservation.id,
+        event_id: reservation.event_id,
+        event_title: reservation.event_title || "Event",
+        customer_name: customerName,
+        tickets,
+        amount: Number(reservation.total_amount || 0),
+      },
+      { onConflict: "reservation_id" },
+    );
+  } catch {
+    // Never let a sales-record problem affect the review outcome.
+  }
+}
+
 export async function reviewPayment(formData) {
   await requireRole(EVENT_MANAGER_ROLES);
   const paymentId = String(formData.get("paymentId") || "");
@@ -331,6 +386,7 @@ export async function reviewPayment(formData) {
   }
 
   if (decision === "verified") {
+    await recordSale(paymentId);
     await notifyPaymentVerified(paymentId);
   }
 

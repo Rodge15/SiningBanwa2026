@@ -3,7 +3,12 @@ import { LiveAvailability } from "@/components/LiveAvailability";
 import { buttonClass } from "@/components/formStyles";
 import { formatManilaDateTime, statusLabel } from "@/lib/eventRules";
 
+const outlineButtonClass =
+  "inline-flex items-center justify-center rounded-lg border border-line px-4 py-2 font-medium hover:border-brand";
+
 export function EventCard({ event, href }) {
+  const showings = event.availability?.showings || [];
+
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
       {event.poster_path ? (
@@ -27,6 +32,28 @@ export function EventCard({ event, href }) {
         </div>
         <p className="text-sm text-muted">{formatManilaDateTime(event.starts_at)}</p>
         <p className="text-sm">{event.venue}</p>
+
+        {/* Showtimes available for this event. */}
+        {showings.length > 0 ? (
+          <div className="rounded-xl border border-line bg-background/40 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+              {showings.length} {showings.length === 1 ? "showtime" : "showtimes"}
+            </p>
+            <ul className="mt-1 space-y-0.5 text-sm">
+              {showings.map((showing) => (
+                <li key={showing.id} className="flex items-center justify-between gap-3">
+                  <span>{formatManilaDateTime(showing.startsAt)}</span>
+                  {typeof showing.remaining === "number" ? (
+                    <span className={`text-xs font-medium ${showing.full ? "text-red-600" : "text-emerald-600"}`}>
+                      {showing.full ? "Full" : `${showing.remaining} left`}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         <LiveAvailability eventId={event.id} initial={event.availability} />
         {event.availability && !event.availability.layoutMissing && event.availability.capacity > 0 ? (
           <div className="flex flex-wrap gap-2 text-xs font-semibold">
@@ -42,9 +69,12 @@ export function EventCard({ event, href }) {
           </div>
         ) : null}
         <p className="line-clamp-3 text-sm leading-6 text-muted">{event.description}</p>
-        <div className="pt-2">
-          <Link href={href} className={`${buttonClass} w-full sm:w-auto`}>
+        <div className="flex flex-wrap gap-2 pt-2">
+          <Link href={href} className={`${buttonClass} flex-1 sm:flex-none`}>
             Book now
+          </Link>
+          <Link href={`/events/${event.id}/feedback`} className={`${outlineButtonClass} flex-1 sm:flex-none`}>
+            Feedback
           </Link>
         </div>
       </div>

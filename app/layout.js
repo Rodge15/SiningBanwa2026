@@ -9,8 +9,9 @@ const geistSans = Geist({
 });
 
 export const metadata = {
-  title: "Sining Banwa",
-  description: "Web-based event management prototype for Sining Banwa.",
+  title: "Web-Based Event Management System for Sining Banwa with SMS Notification",
+  description:
+    "Reserve seats for Sining Banwa events, pay, and get booking confirmations by email and SMS.",
 };
 
 // Runs before paint so the saved theme is applied with no flash of the wrong one.

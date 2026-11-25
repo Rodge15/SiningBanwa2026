@@ -56,11 +56,24 @@ async function siteUrl() {
 
 export async function signUp(formData) {
   ensureConfigured("/signup");
-  const fullName = readText(formData, "fullName");
+  const firstName = readText(formData, "firstName");
+  const middleName = readText(formData, "middleName");
+  const lastName = readText(formData, "lastName");
+  const suffix = readText(formData, "suffix");
   const email = readText(formData, "email");
   const password = String(formData.get("password") || "");
   const confirmPassword = String(formData.get("confirmPassword") || "");
 
+  if (!firstName) {
+    fail("/signup", "Enter your first name.");
+  }
+
+  if (!lastName) {
+    fail("/signup", "Enter your last name.");
+  }
+
+  // Store the parts as one full name (First Middle Last Suffix).
+  const fullName = [firstName, middleName, lastName, suffix].filter(Boolean).join(" ");
   const name = validateFullName(fullName);
   const phone = validatePhone(formData.get("phone"));
 
@@ -72,46 +85,9 @@ export async function signUp(formData) {
     fail("/signup", phone.message);
   }
 
-  if (!isValidEmail(email)) {
-    fail("/signup", "Enter a valid email address.");
+  if (!phone.value) {
+    fail("/signup", "Enter your phone number.");
   }
-
-  if (password.length < 8) {
-    fail("/signup", "Password must be at least 8 characters.");
-  }
-
-  if (password !== confirmPassword) {
-    fail("/signup", "The two passwords do not match.");
-  }
-
-  const supabase = await createClient();
-  const origin = await siteUrl();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: `${origin}/auth/confirm`,
-      data: { full_name: name.value },
-    },
-  });
-
-  if (error) {
-    fail("/signup", error.message);
-  }
-
-  // Save the phone onto the profile row the signup trigger just created.
-  if (phone.value && data?.user?.id) {
-    try {
-      await createAdminClient().from("profiles").update({ phone: phone.value }).eq("id", data.user.id);
-    } catch {
-      // Phone is optional; never block signup if this fails.
-    }
-  }
-
-  // Send them to the login page after signing up.
-  redirect(
-    `/login?message=${encodeURIComponent("Account created. Check your email and open the confirmation link, then log in.")}`,
-  );
 }
 
 export async function signIn(formData) {

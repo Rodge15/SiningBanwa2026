@@ -3,13 +3,13 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { DonutChart } from "@/components/DonutChart";
+import { SubmitButton } from "@/components/SubmitButton";
 import { QueryMessage } from "@/components/QueryMessage";
 import { requireRole } from "@/lib/auth";
 import { getManagerDashboardStats } from "@/lib/dashboardQueries";
 import { listMyReservations } from "@/lib/reservations";
 import { ADMIN_ROLES, EVENT_MANAGER_ROLES, ROLES, roleLabel } from "@/lib/roles";
 import { formatPeso } from "@/lib/seatRules";
-import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = {
   title: "Dashboard | Sining Banwa",
@@ -69,8 +69,8 @@ async function Dashboard({ searchParams }) {
         </div>
         <form action={signOut}>
           <SubmitButton base="rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-brand">
-  Log out
-</SubmitButton>
+            Log out
+          </SubmitButton>
         </form>
       </div>
 
@@ -127,9 +127,9 @@ async function Dashboard({ searchParams }) {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-3">
-          <StatCard label="Active holds" value={myActive} hint="Awaiting payment or review" />
-          <StatCard label="Confirmed bookings" value={myConfirmed} hint="Verified by staff" />
-          <StatCard label="Total reservations" value={myRows.length} />
+          <StatCard label="Waiting to be paid or checked" value={myActive} hint="Seats you are holding now" />
+          <StatCard label="Confirmed tickets" value={myConfirmed} hint="Paid and approved by staff" />
+          <StatCard label="All my bookings" value={myRows.length} hint="Everything you have booked" />
         </div>
       )}
 
