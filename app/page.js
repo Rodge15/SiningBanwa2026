@@ -63,6 +63,7 @@ export default function Home() {
           Reserve seats for Sining Banwa events, pay, and receive your booking confirmation by email and
           SMS.
         </p>
+
       </section>
 
       <section className="space-y-4">

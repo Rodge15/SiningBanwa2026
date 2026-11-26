@@ -21,6 +21,7 @@ export function HeaderNav({ auth }) {
         <Link href="/" className="hover:text-brand">
           Home
         </Link>
+       
         <Link href="/events" className="hover:text-brand">
           Events
         </Link>

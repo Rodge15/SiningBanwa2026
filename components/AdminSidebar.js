@@ -23,18 +23,21 @@ const ADMIN_LINKS = [
   { href: "/account/profile", label: "Settings" },
 ];
 
-// Staff see only these sections.
+// Staff and venue personnel are the same door role: scan, review scans, and
+// edit their own profile. Only administrators get the full menu.
 const STAFF_LINKS = [
-  { href: "/account", label: "Dashboard" },
-  { href: "/admin/bookings", label: "Bookings" },
-  { href: "/admin/users", label: "Users", prefix: true },
-  { href: "/events/manage", label: "Manage events", prefix: true },
-  { href: "/admin/feedback", label: "Feedback Review", prefix: true },
+  { href: "/admin/scan", label: "Scan" },
+  { href: "/admin/scan/history", label: "Scan history", prefix: true },
   { href: "/account/profile", label: "Settings" },
 ];
 
 function linksFor(role) {
   return role === "administrator" ? ADMIN_LINKS : STAFF_LINKS;
+}
+
+// Where the logo links to: the door role starts at the scanner.
+function homeFor(role) {
+  return role === "administrator" ? "/account" : "/admin/scan";
 }
 
 function isActive(pathname, link) {
@@ -77,9 +80,9 @@ function NavLinks({ links, pendingPayments, onNavigate }) {
   );
 }
 
-function Wordmark({ size = 44 }) {
+function Wordmark({ size = 44, home = "/account" }) {
   return (
-    <Link href="/account" className="flex items-center gap-2 px-2">
+    <Link href={home} className="flex items-center gap-2 px-2">
       <Logo size={size} />
       <span className="text-xs font-semibold leading-snug text-brand">{SYSTEM_NAME}</span>
     </Link>
@@ -102,12 +105,13 @@ function SignOut() {
 export function AdminSidebar({ role = "staff", pendingPayments = 0 }) {
   const [open, setOpen] = useState(false);
   const links = linksFor(role);
+  const home = homeFor(role);
 
   return (
     <>
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-card px-3 py-4 md:flex">
-        <Wordmark />
+        <Wordmark home={home} />
         <div className="mt-6 flex-1 overflow-y-auto">
           <NavLinks links={links} pendingPayments={pendingPayments} />
         </div>
@@ -122,7 +126,7 @@ export function AdminSidebar({ role = "staff", pendingPayments = 0 }) {
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-2 px-4 py-3">
-          <Link href="/account" className="flex min-w-0 items-center gap-2">
+          <Link href={home} className="flex min-w-0 items-center gap-2">
             <Logo size={36} />
             <span className="truncate text-xs font-semibold text-brand">{SYSTEM_NAME}</span>
           </Link>
