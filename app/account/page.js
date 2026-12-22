@@ -141,7 +141,7 @@ async function Dashboard({ searchParams }) {
             <p className="mt-2 text-sm text-muted">Browse events open to the public.</p>
           </Link>
           <Link href="/account/reservations" className={quickCardClass}>
-            <h3 className="font-semibold">My reservations</h3>
+            <h3 className="font-semibold">My Bookings</h3>
             <p className="mt-2 text-sm text-muted">Seats you are holding and your booking status.</p>
           </Link>
           <Link href="/account/profile" className={quickCardClass}>

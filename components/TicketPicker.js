@@ -5,7 +5,6 @@ import { useState } from "react";
 import { createGeneralAdmissionReservation } from "@/app/actions/reservations";
 import { buttonClass, fieldClass } from "@/components/formStyles";
 import { formatPeso } from "@/lib/seatRules";
-import { MAX_SEATS_PER_RESERVATION } from "@/lib/reservationRules";
 
 export function TicketPicker({
   eventId,
@@ -19,7 +18,7 @@ export function TicketPicker({
 }) {
   const [quantity, setQuantity] = useState(1);
   const full = remaining <= 0;
-  const max = Math.min(MAX_SEATS_PER_RESERVATION, Math.max(remaining, 0));
+  const max = Math.max(remaining, 0);
 
   return (
     <div className="rounded-xl border border-line bg-card p-4">

@@ -6,7 +6,7 @@ import { deleteEvent } from "@/app/actions/events";
 import { fieldClass } from "@/components/formStyles";
 import { EVENT_STATUSES, formatManilaDateTime, statusLabel } from "@/lib/eventRules";
 
-export function ManageEventsTable({ events }) {
+export function ManageEventsTable({ events, bookingCounts = {} }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -58,6 +58,7 @@ export function ManageEventsTable({ events }) {
                 <th className="px-4 py-3 font-medium">Title</th>
                 <th className="px-4 py-3 font-medium">Start</th>
                 <th className="px-4 py-3 font-medium">Places left</th>
+                <th className="px-4 py-3 font-medium">Approved bookings</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Action</th>
               </tr>
@@ -75,6 +76,11 @@ export function ManageEventsTable({ events }) {
                       </span>
                     ) : null}
                   </td>
+                  <td className="px-4 py-3">
+                    <Link href={`/events/manage/${event.id}/bookings`} className="font-medium text-brand hover:underline">
+                      {bookingCounts[event.id] || 0} approved
+                    </Link>
+                  </td>
                   <td className="px-4 py-3">{statusLabel(event.status)}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-3">
@@ -88,24 +94,30 @@ export function ManageEventsTable({ events }) {
                           Seats
                         </Link>
                       )}
-                      <form
-                        action={deleteEvent}
-                        onSubmit={(submitEvent) => {
-                          if (
-                            !window.confirm(
-                              `Delete "${event.title}"? This permanently removes the event and all of its seats, showings, and bookings. This cannot be undone.`,
-                            )
-                          ) {
-                            submitEvent.preventDefault();
-                          }
-                        }}
-                        className="inline"
-                      >
-                        <input type="hidden" name="id" value={event.id} />
-                        <button type="submit" className="text-red-700 hover:underline">
-                          Delete
-                        </button>
-                      </form>
+                      {event.status === "completed" ? (
+                        <span className="text-muted" title="Completed events are kept for records.">
+                          Kept (completed)
+                        </span>
+                      ) : (
+                        <form
+                          action={deleteEvent}
+                          onSubmit={(submitEvent) => {
+                            if (
+                              !window.confirm(
+                                `Delete "${event.title}"? This permanently removes the event and all of its seats, showings, and bookings. This cannot be undone.`,
+                              )
+                            ) {
+                              submitEvent.preventDefault();
+                            }
+                          }}
+                          className="inline"
+                        >
+                          <input type="hidden" name="id" value={event.id} />
+                          <button type="submit" className="text-red-700 hover:underline">
+                            Delete
+                          </button>
+                        </form>
+                      )}
                     </div>
                   </td>
                 </tr>

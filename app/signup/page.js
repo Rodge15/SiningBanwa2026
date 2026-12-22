@@ -6,6 +6,7 @@ import { PasswordField } from "@/components/PasswordField";
 import { QueryMessage } from "@/components/QueryMessage";
 import { fieldClass } from "@/components/formStyles";
 import { SubmitButton } from "@/components/SubmitButton";
+import { TextFilterInput } from "@/components/TextFilterInput";
 
 export const metadata = {
   title: "Sign up | Sining Banwa",
@@ -26,13 +27,15 @@ export default function SignUpPage({ searchParams }) {
             <label htmlFor="firstName" className="text-sm font-medium">
               First name
             </label>
-            <input
+            <TextFilterInput
+              mode="letters"
               id="firstName"
               name="firstName"
               type="text"
               autoComplete="given-name"
               maxLength={60}
               required
+              title="Letters only — no numbers."
               className={fieldClass}
             />
           </div>
@@ -40,12 +43,14 @@ export default function SignUpPage({ searchParams }) {
             <label htmlFor="middleName" className="text-sm font-medium">
               Middle name <span className="font-normal text-muted">(optional)</span>
             </label>
-            <input
+            <TextFilterInput
+              mode="letters"
               id="middleName"
               name="middleName"
               type="text"
               autoComplete="additional-name"
               maxLength={60}
+              title="Letters only — no numbers."
               className={fieldClass}
             />
           </div>
@@ -53,13 +58,15 @@ export default function SignUpPage({ searchParams }) {
             <label htmlFor="lastName" className="text-sm font-medium">
               Last name
             </label>
-            <input
+            <TextFilterInput
+              mode="letters"
               id="lastName"
               name="lastName"
               type="text"
               autoComplete="family-name"
               maxLength={60}
               required
+              title="Letters only — no numbers."
               className={fieldClass}
             />
           </div>
@@ -81,14 +88,17 @@ export default function SignUpPage({ searchParams }) {
           <label htmlFor="phone" className="text-sm font-medium">
             Phone number
           </label>
-          <input
+          <TextFilterInput
+            mode="numbers"
             id="phone"
             name="phone"
             type="tel"
+            inputMode="numeric"
             autoComplete="tel"
             placeholder="09XX XXX XXXX"
             maxLength={30}
             required
+            title="Numbers only."
             className={fieldClass}
           />
         </div>
@@ -110,6 +120,16 @@ export default function SignUpPage({ searchParams }) {
           </label>
           <PasswordField id="confirmPassword" name="confirmPassword" autoComplete="new-password" minLength={8} />
         </div>
+        <label htmlFor="terms" className="flex items-start gap-2 text-sm">
+          <input id="terms" name="terms" type="checkbox" required className="mt-0.5" />
+          <span>
+            I have read and agree to the{" "}
+            <Link href="/terms" target="_blank" className="text-brand hover:underline">
+              Terms and Conditions
+            </Link>
+            .
+          </span>
+        </label>
         <SubmitButton className="w-full">Sign up</SubmitButton>
       </form>
       <p className="mt-4 text-sm text-muted">

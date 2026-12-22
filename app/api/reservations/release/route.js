@@ -1,4 +1,5 @@
 import { NextResponse, connection } from "next/server";
+import { notifyExpiredHolds } from "@/lib/holdExpiry";
 import { isMissingReservationSetup, reservationSetupMessage } from "@/lib/reservations";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,8 +21,11 @@ export async function GET() {
     );
   }
 
+  // Best-effort: text customers whose holds just expired (one time each).
+  const notified = await notifyExpiredHolds();
+
   return NextResponse.json(
-    { ok: true, released: Number(data) || 0 },
+    { ok: true, released: Number(data) || 0, notified },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

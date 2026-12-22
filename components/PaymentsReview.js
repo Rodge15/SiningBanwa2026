@@ -7,11 +7,12 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { fieldClass } from "@/components/formStyles";
 import { formatPeso } from "@/lib/seatRules";
 
-// Client-side filterable list of payments waiting for review. `payments` is a
-// plain, serializable array built on the server.
+const PAGE_SIZE = 10;
+
 export function PaymentsReview({ payments }) {
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("");
+  const [page, setPage] = useState(1);
 
   const methods = useMemo(() => {
     const seen = new Map();
@@ -41,6 +42,12 @@ export function PaymentsReview({ payments }) {
 
   const hasFilters = Boolean(query || method);
   const selectClass = "rounded-lg border border-line bg-card px-3 py-2 text-sm outline-none focus:border-brand";
+
+ 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(start, start + PAGE_SIZE);
 
   return (
     <div className="space-y-3">
@@ -91,7 +98,7 @@ export function PaymentsReview({ payments }) {
         </p>
       ) : null}
 
-      {filtered.map((payment) => (
+      {pageRows.map((payment) => (
         <article key={payment.id} className="rounded-2xl border border-line bg-card p-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
@@ -123,7 +130,6 @@ export function PaymentsReview({ payments }) {
               </p>
             </div>
 
-            {/* Same barcode and number the customer carries — scan to match. */}
             <div className="rounded-lg border border-line bg-white p-2 sm:w-56">
               <Barcode value={payment.reference} height={48} className="w-full" />
               <p className="mt-1 text-center font-mono text-xs tracking-[0.2em] text-stone-800">
@@ -157,6 +163,30 @@ export function PaymentsReview({ payments }) {
           </div>
         </article>
       ))}
+
+      {totalPages > 1 ? (
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={currentPage <= 1}
+            className="rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-brand disabled:opacity-40"
+          >
+            ← Previous
+          </button>
+          <span className="text-sm text-muted">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={currentPage >= totalPages}
+            className="rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-brand disabled:opacity-40"
+          >
+            Next →
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

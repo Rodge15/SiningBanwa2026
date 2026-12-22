@@ -7,6 +7,7 @@ import { attachAudience } from "@/lib/audience";
 import { listPublishedEvents } from "@/lib/events";
 import { SYSTEM_NAME } from "@/lib/branding";
 import { getPublicSupabaseEnv } from "@/lib/supabase/env";
+import { isEventEnded } from "@/lib/eventRules";
 
 export const metadata = {
   title: SYSTEM_NAME,
@@ -28,12 +29,15 @@ async function EventPreview() {
   }
 
   const audience = await attachAudience(listed.data);
-  const data = (audience.events || listed.data || []).slice(0, PREVIEW_COUNT);
+  // Home shows only upcoming shows (not ones that have already ended).
+  const data = (audience.events || listed.data || [])
+    .filter((event) => !isEventEnded(event))
+    .slice(0, PREVIEW_COUNT);
 
   if (data.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-line bg-card px-4 py-8 text-sm text-muted">
-        No published events yet. Please check back soon.
+        No upcoming events right now. Please check back soon.
       </p>
     );
   }

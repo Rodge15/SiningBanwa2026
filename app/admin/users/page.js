@@ -92,6 +92,7 @@ async function UserList({ searchParams }) {
   const statusFilter = ["active", "inactive"].includes(firstString(query.status))
     ? firstString(query.status)
     : "";
+  const requestedPage = Math.max(1, Number(firstString(query.page)) || 1);
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -126,6 +127,22 @@ async function UserList({ searchParams }) {
   });
 
   const hasFilters = Boolean(q || roleFilter || statusFilter);
+
+  // Paginate: 10 per page with Prev/Next links that keep the current filters.
+  const PAGE_SIZE = 10;
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const pageHref = (targetPage) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    if (roleFilter) sp.set("role", roleFilter);
+    if (statusFilter) sp.set("status", statusFilter);
+    if (targetPage > 1) sp.set("page", String(targetPage));
+    const qs = sp.toString();
+    return qs ? `/admin/users?${qs}` : "/admin/users";
+  };
 
   return (
     <section className="space-y-6">
@@ -231,14 +248,14 @@ async function UserList({ searchParams }) {
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? (
+              {pageRows.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-sm text-muted">
                     No accounts match these filters.
                   </td>
                 </tr>
               ) : (
-                rows.map((profile) => {
+                pageRows.map((profile) => {
                   const isSelf = profile.id === user.id;
                   const formId = `access-${profile.id}`;
 
@@ -325,6 +342,38 @@ async function UserList({ searchParams }) {
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 ? (
+          <div className="mt-3 flex items-center justify-between gap-3">
+            {currentPage > 1 ? (
+              <Link
+                href={pageHref(currentPage - 1)}
+                className="rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-brand"
+              >
+                ← Previous
+              </Link>
+            ) : (
+              <span className="rounded-lg border border-line px-4 py-2 text-sm font-medium opacity-40">
+                ← Previous
+              </span>
+            )}
+            <span className="text-sm text-muted">
+              Page {currentPage} of {totalPages}
+            </span>
+            {currentPage < totalPages ? (
+              <Link
+                href={pageHref(currentPage + 1)}
+                className="rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-brand"
+              >
+                Next →
+              </Link>
+            ) : (
+              <span className="rounded-lg border border-line px-4 py-2 text-sm font-medium opacity-40">
+                Next →
+              </span>
+            )}
+          </div>
+        ) : null}
       </div>
     </section>
   );

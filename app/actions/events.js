@@ -356,6 +356,12 @@ export async function deleteEvent(formData) {
     fail(path, "Deleting an event needs the service role key in .env.local on the server.");
   }
 
+  // Completed (including no-show) events are kept for records and cannot be deleted.
+  const { data: existing } = await admin.from("events").select("status").eq("id", id).maybeSingle();
+  if (existing?.status === "completed") {
+    fail(path, "Completed events are kept for records and cannot be deleted. Cancel it instead if needed.");
+  }
+
   for (const table of EVENT_CHILD_TABLES) {
     const { error } = await admin.from(table).delete().eq("event_id", id);
 

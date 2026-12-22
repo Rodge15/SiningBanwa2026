@@ -86,8 +86,57 @@ export async function signUp(formData) {
   }
 
   if (!phone.value) {
-    fail("/signup", "Enter your phone number.");
+    fail("/signup", "Enter your contact number.");
   }
+
+  if (!isValidEmail(email)) {
+    fail("/signup", "Enter a valid email address.");
+  }
+
+  if (password.length < 8) {
+    fail("/signup", "Password must be at least 8 characters.");
+  }
+
+  if (password !== confirmPassword) {
+    fail("/signup", "The two passwords do not match.");
+  }
+
+  if (formData.get("terms") !== "on") {
+    fail("/signup", "Please accept the Terms and Conditions to continue.");
+  }
+
+  const supabase = await createClient();
+  const origin = await siteUrl();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: `${origin}/auth/confirm`,
+      data: { full_name: name.value },
+    },
+  });
+
+  if (error) {
+    fail("/signup", error.message);
+  }
+
+  // The database trigger creates the profile (full_name + role=customer). The
+  // new account isn't authenticated until it confirms its email, so write the
+  // phone with the service-role client.
+  if (data?.user?.id && phone.value) {
+    try {
+      const admin = createAdminClient();
+      await admin.from("profiles").update({ phone: phone.value }).eq("id", data.user.id);
+    } catch {
+      // Non-fatal: the account exists; the phone can be added later in Settings.
+    }
+  }
+
+  redirect(
+    `/login?message=${encodeURIComponent(
+      "You have successfully signed up. Please check your email to confirm your account before logging in.",
+    )}`,
+  );
 }
 
 export async function signIn(formData) {

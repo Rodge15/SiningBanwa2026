@@ -74,7 +74,7 @@ export async function AuthNav() {
         </Link>
       ) : null}
       <Link href="/account/reservations" className="hover:text-brand">
-        Reservations
+        My Bookings
       </Link>
       <Link href="/account" className="hover:text-brand">
         Dashboard

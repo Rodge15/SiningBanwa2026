@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { EVENT_MANAGER_ROLES, roleLabel } from "@/lib/roles";
 import { attachAudience } from "@/lib/audience";
 import { eventLoadMessage, listManagedEvents } from "@/lib/events";
+import { getApprovedBookingCountsByEvent } from "@/lib/reportQueries";
 
 export const metadata = {
   title: "Manage events | Sining Banwa",
@@ -19,6 +20,7 @@ async function ManageEvents({ searchParams }) {
   const audience = listed.error ? { events: listed.data, error: listed.error } : await attachAudience(listed.data);
   const data = audience.events;
   const error = listed.error || audience.error;
+  const bookingCounts = listed.error ? {} : await getApprovedBookingCountsByEvent().catch(() => ({}));
 
   return (
     <section className="space-y-6">
@@ -47,7 +49,7 @@ async function ManageEvents({ searchParams }) {
           No events yet. Create a draft, then publish it when it should be public.
         </p>
       ) : null}
-      {data?.length ? <ManageEventsTable events={data} /> : null}
+      {data?.length ? <ManageEventsTable events={data} bookingCounts={bookingCounts} /> : null}
     </section>
   );
 }

@@ -5,17 +5,31 @@ import { EventCard } from "@/components/EventCard";
 import { QueryMessage } from "@/components/QueryMessage";
 import { attachAudience } from "@/lib/audience";
 import { eventLoadMessage, listPublishedEvents } from "@/lib/events";
+import { isEventEnded } from "@/lib/eventRules";
 import { getPublicSupabaseEnv } from "@/lib/supabase/env";
 
 export const metadata = {
   title: "Events | Sining Banwa",
 };
 
+function TabLink({ href, active, children }) {
+  return (
+    <Link
+      href={href}
+      className={`rounded-lg border px-4 py-2 text-sm font-medium ${
+        active ? "border-brand bg-brand text-white" : "border-line bg-card hover:border-brand"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
 async function PublishedEvents({ searchParams }) {
-  // These events are read live from Supabase per request, so opt this part
-  // out of prerendering. Without it Next.js 16 (cacheComponents) errors on the
-  // request-time values used while loading events.
   await connection();
+
+  const params = await searchParams;
+  const tab = params?.tab === "completed" ? "completed" : "upcoming";
 
   if (!getPublicSupabaseEnv().configured) {
     return (
@@ -28,29 +42,43 @@ async function PublishedEvents({ searchParams }) {
 
   const listed = await listPublishedEvents();
   const error = listed.error;
-  // Seat-count availability is a best-effort enrichment. If it fails, still show
-  // the events (without the count pills) instead of blanking the whole list.
   const audience = error ? { events: listed.data } : await attachAudience(listed.data);
-  const data = audience.events || listed.data;
+  const all = audience.events || listed.data || [];
+
+  const upcoming = all.filter((event) => !isEventEnded(event));
+  const completed = all.filter((event) => isEventEnded(event));
+  const data = tab === "completed" ? completed : upcoming;
 
   return (
     <>
       <Suspense fallback={null}>
         <QueryMessage searchParams={searchParams} />
       </Suspense>
+
+      <div className="flex flex-wrap gap-2">
+        <TabLink href="/events" active={tab === "upcoming"}>
+          Upcoming ({upcoming.length})
+        </TabLink>
+        <TabLink href="/events?tab=completed" active={tab === "completed"}>
+          Completed ({completed.length})
+        </TabLink>
+      </div>
+
       {error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
           {eventLoadMessage(error)}
         </p>
       ) : null}
-      {!error && data?.length === 0 ? (
+      {!error && data.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-card px-4 py-8 text-sm text-muted">
-          No published events yet. Draft, completed, and cancelled events stay hidden here.
+          {tab === "completed"
+            ? "No completed shows yet."
+            : "No upcoming events right now. Please check back soon."}
         </p>
       ) : null}
       <div className="grid gap-6 sm:grid-cols-2">
-        {data?.map((event) => (
-          <EventCard key={event.id} event={event} href={`/events/${event.id}`} />
+        {data.map((event) => (
+          <EventCard key={event.id} event={event} href={`/events/${event.id}`} ended={tab === "completed"} />
         ))}
       </div>
     </>
@@ -65,7 +93,7 @@ export default function EventsPage({ searchParams }) {
 
         <h1 className="mt-1 text-3xl font-semibold">Sining Banwa events</h1>
         <p className="mt-2 max-w-2xl leading-7 text-muted">
-          Only published events are listed. Open an event to see seats and hold available ones.
+          Only published events are listed. Open an upcoming event to see seats and hold available ones.
         </p>
       </div>
       <Suspense fallback={<p className="text-sm text-muted">Loading published events...</p>}>

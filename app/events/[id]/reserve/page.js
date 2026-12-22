@@ -5,9 +5,9 @@ import { QueryMessage } from "@/components/QueryMessage";
 import { SeatPicker } from "@/components/SeatPicker";
 import { ShowingPicker } from "@/components/ShowingPicker";
 import { TicketPicker } from "@/components/TicketPicker";
-import { onlineSalesClosedReason } from "@/lib/bookingWindow";
+import { onlineCutoffAt, onlineSalesClosedReason } from "@/lib/bookingWindow";
 import { getCurrentProfile } from "@/lib/auth";
-import { isUuid } from "@/lib/eventRules";
+import { formatManilaDateTime, isUuid } from "@/lib/eventRules";
 import { getVisibleEvent, isMissingEventTable, eventSetupMessage } from "@/lib/events";
 import { getEventLayout, isMissingSeatTable, seatSetupMessage } from "@/lib/seats";
 import { showingAvailability } from "@/lib/showingQueries";
@@ -50,6 +50,7 @@ async function ReserveDetails({ params, searchParams }) {
   const layout = data.admission_type === "general" ? { data: { sections: [] }, error: null } : await getEventLayout(data.id);
   const { profile } = await getCurrentProfile();
   const closedReason = availability ? onlineSalesClosedReason(availability.startsAt) : null;
+  const cutoffAt = availability && !closedReason ? onlineCutoffAt(availability.startsAt) : null;
   const layoutMissing = data.admission_type !== "general" && (!layout.error && layout.data.sections.length === 0 || availability?.layoutMissing);
   const canReserve = Boolean(profile?.is_active && profile.role === "customer") && Boolean(availability) && !availability.full && !layoutMissing && !closedReason;
   const loginHref = `/login?next=${encodeURIComponent(`/events/${data.id}/reserve?showing=${showingId}`)}`;
@@ -79,6 +80,12 @@ async function ReserveDetails({ params, searchParams }) {
       {layoutMissing ? <p className="text-sm text-muted">No seating layout has been saved for this event yet.</p> : null}
       {availability?.full ? <p className="text-sm text-muted">This showing is Full, so it cannot be reserved.</p> : null}
       {closedReason ? <p className="text-sm text-muted">{closedReason}</p> : null}
+      {cutoffAt ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Online booking for this showing closes on {formatManilaDateTime(cutoffAt)} (3 hours before it
+          starts). Make sure to pay before the deadline.
+        </p>
+      ) : null}
       {showingId && data.admission_type === "general" && availability && !availability.full ? (
         <TicketPicker
           eventId={data.id}

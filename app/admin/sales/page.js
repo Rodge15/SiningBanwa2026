@@ -85,7 +85,7 @@ async function SalesReport({ month }) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label={`Total revenue (${activeLabel})`} value={formatPeso(report.totalRevenue)} />
-        <StatCard label="Bookings" value={report.totalBookings} />
+        <StatCard label="Approved bookings" value={report.totalBookings} />
         <StatCard label="Tickets sold" value={report.totalTickets} />
       </div>
 
@@ -101,9 +101,9 @@ async function SalesReport({ month }) {
           <thead>
             <tr className="border-b border-line bg-background/40 text-xs uppercase tracking-wide text-muted">
               <th className="px-4 py-3 font-medium">Event</th>
-              <th className="px-4 py-3 font-medium">Bookings</th>
+              <th className="px-4 py-3 font-medium">Approved bookings</th>
               <th className="px-4 py-3 font-medium">Tickets</th>
-              <th className="px-4 py-3 font-medium">Revenue</th>
+              <th className="px-4 py-3 font-medium">Total sales</th>
             </tr>
           </thead>
           <tbody>
